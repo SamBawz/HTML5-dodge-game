@@ -6,19 +6,17 @@
 
 const canvas = document.querySelector('canvas');
 const centerContainerEle = document.getElementById("container-center");
-const levelEle = document.getElementById("level");
 const gameOverELe = document.getElementById("gameover");
-const enemyEle = document.getElementById("enemyHealth");
-const enemyMaxEle = document.getElementById("enemyMaxHealth");
 const startButtonEle = document.getElementById("startButton");
 const playerIMG = document.getElementById("playerIMG");
-const projectileIMG = document.getElementById("projectileIMG");
+const missileIMG = document.getElementById("missileIMG");
+const ammoIMG = document.getElementById("ammoIMG");
 const context = canvas.getContext('2d');
 console.log(context);
 
 //Set canvas size to the whole screen
-canvas.width = innerHeight * 0.9;
-canvas.height = innerHeight * 0.9;
+canvas.width = innerHeight * 0.95;
+canvas.height = innerHeight * 0.95;
 
 //endregion
 
@@ -35,15 +33,75 @@ let speedmodifier = 1;
 class Player{
     constructor(health, ammo) {
         this.health = health;
-        this.ammo = ammo;
+        this.currentAmmo = ammo;
+        this.maxAmmo = 14;
+    }
+
+    //Use setter to set a maximum amount of ammo that can be set within code
+    //Player can't hold more ammo than maxAmmo
+    set ammo(_ammo) {
+        if (_ammo < this.maxAmmo) {
+            this.currentAmmo = _ammo;
+        }
+        else {
+            this.currentAmmo = this.maxAmmo;
+        }
+    }
+
+    //Draw the ui
+    draw() {
+        /*
+        let x = canvas.width / 12 * 4;
+        let y = canvas.height - 60;
+        let width = 20;
+         */
+
+        let x = canvas.width / 12 * 4;
+        let y = canvas.height - (canvas.height / 25);
+        let width = canvas.width / 61;
+        let height = canvas.height / 30;
+
+        for (let i = 0; i < this.currentAmmo; i++) {
+            context.fillStyle = 'rgba(209, 175, 50, 1)';
+            context.strokeStyle = 'black';
+            context.fillRect(x, y, width, height);
+            x = x + width + width / 2;
+        }
     }
 }
 
-let player = new Player(3, 10);
+let player = new Player();
 
 class Enemy{
     constructor(health) {
         this.health = health;
+        this.maxHealth = health;
+    }
+
+    //Draw the ui
+    draw() {
+        /*
+        let x = canvas.width / 12 * 4 - 6;
+        let y = 10;
+        let width = 20;
+         */
+        let x = canvas.width / 12 * 4;
+        let y = canvas.height / 100;
+        let width = canvas.width / 61;
+        let height = canvas.height / 30;
+
+        if (this.maxHealth === 21) {
+            width = width / 1.5;
+        }
+        else if (this.maxHealth === 28) {
+            width = width / 2;
+        }
+
+        for (let i = 0; i < this.health; i++) {
+            context.fillStyle = 'red';
+            context.fillRect(x, y, width, height);
+            x = x + width + width / 2;
+        }
     }
 }
 
@@ -181,7 +239,7 @@ let projectileDirections = [
 //endregion
 
 class Projectile {
-    constructor(x, y, endX, endY, color, speedmodifier, degree) {
+    constructor(x, y, endX, endY, color, speedmodifier, degree, isAmmoPack = false) {
         this.x = x;
         this.y = y;
         this.endX = endX;
@@ -189,6 +247,7 @@ class Projectile {
         this.color = color;
         this.speedmodifier = speedmodifier;
         this.degree = degree;
+        this.isAmmoPack = isAmmoPack;
 
         //Calculate the velocity necessary to reach the endpoint
         const angle = Math.atan2(endY - y, endX - x);
@@ -199,19 +258,19 @@ class Projectile {
     }
 
     draw() {
-        //rotate the sprite a given degree
-        context.save();
-        context.translate(this.x, this.y);
-        context.rotate(this.degree * Math.PI/180);
-        //Minus half of the width and height of the sprite to center it on the line
-        context.translate(-this.x - 50, -this.y - 55);
-        context.drawImage(projectileIMG, this.x, this.y, 100, 110);
-        context.restore();
-
-        /*context.beginPath();
-        context.arc(this.x, this.y, 15, 0, Math.PI * 2, false);
-        context.fillStyle = this.color;
-        context.fill();*/
+        if (this.isAmmoPack) {
+            context.drawImage(ammoIMG, this.x - 50, this.y - 55, 100, 110);
+        }
+        else {
+            //rotate the sprite a given degree
+            context.save();
+            context.translate(this.x, this.y);
+            context.rotate(this.degree * Math.PI/180);
+            //Minus half of the width and height of the sprite to center it on the line
+            context.translate(-this.x - 50, -this.y - 55);
+            context.drawImage(missileIMG, this.x, this.y, 100, 110);
+            context.restore();
+        }
     }
 
     update() {
@@ -250,6 +309,36 @@ class Bullet {
     }
 }
 
+const friction = 0.97;
+class Particle {
+    constructor(x, y, radius, velocity) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.velocity = velocity;
+        this.alpha = 1;
+    }
+
+    draw() {
+        context.save();
+        context.globalAlpha = this.alpha;
+        context.beginPath();
+        context.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+        context.fillStyle = 'orange';
+        context.fill();
+        context.restore();
+    }
+
+    update() {
+        this.draw();
+        this.velocity.x = this.velocity.x * friction;
+        this.velocity.y = this.velocity.y * friction;
+        this.x = this.x + this.velocity.x;
+        this.y = this.y + this.velocity.y;
+        this.alpha -= 0.02;
+    }
+}
+
 //endregion
 
 ////
@@ -259,6 +348,7 @@ class Bullet {
 //region
 let projectiles = [];
 let bullets = [];
+let particles = [];
 let spawnProjectileTimer;
 let shuffleEnemyTimer;
 let time = 0;
@@ -304,8 +394,15 @@ let animationId;
 function animate() {
     animationId = requestAnimationFrame(animate);
     //context.fillStyle = 'rgba(50, 50, 0, 0.4)';
-    context.fillStyle = 'rgba(3, 21, 47, 0.96)';
+    context.fillStyle = 'rgba(3, 21, 47, 0.5)';
     context.fillRect(0, 0, canvas.width, canvas.height)
+
+    context.font = "30px Arial";
+    context.fillStyle = 'white';
+    context.fillText("Level " + level, canvas.width / 50, canvas.height / 30);
+
+    player.draw();
+    enemy.draw();
 
     //Draw all lines
     //Horizontal
@@ -340,8 +437,13 @@ function animate() {
         positions.forEach((position, positionIndex) => {
             if (position.occupied === true) {
                 distance = Math.hypot(projectile.x - position.x, projectile.y - position.y);
-                if (distance < 15) {
+                if (distance < 15 && !projectile.isAmmoPack) {
                     endGame();
+                }
+                else if (distance < 15 && projectile.isAmmoPack) {
+                    player.ammo = player.currentAmmo + 6;
+                    //console.log(player.currentAmmo);
+                    projectiles.splice(projectileIndex, 1);
                 }
             }
         });
@@ -365,6 +467,14 @@ function animate() {
             if (enemyPosition.occupied === true) {
                 distance = Math.hypot(bullet.x - enemyPosition.x, bullet.y - enemyPosition.y);
                 if (distance < 20) {
+
+                    //Create particles for explosion animation
+                    for (let i = 0; i < 10; i++) {
+                        particles.push(new Particle(bullet.x, bullet.y, Math.random() * 2,
+                            {x: (Math.random() - 0.5) * (Math.random() * 10),
+                                y: (Math.random() - 0.5) * (Math.random() * 10)}))
+                    }
+
                     bullets.splice(bulletIndex, 1);
                     reduceEnemyHealth();
                 }
@@ -372,6 +482,16 @@ function animate() {
         });
 
         bullet.update();
+    })
+
+    particles.forEach((particle, particleIndex) => {
+        //Delete particles that have no alpha (exist long enough to not be visible anymore)
+        if (particle.alpha <= 0) {
+            particles.splice(particleIndex, 1);
+        }
+        else {
+            particle.update();
+        }
     })
 }
 
@@ -391,6 +511,7 @@ function spawnProjectile() {
     let endX;
     let endY;
     let turnDegree;
+    let ammoPack;
     const projectileDirectionIndex = randomIntFromInterval(0, projectileDirections.length - 1)
     projectileDirections.forEach((Direction, index) => {
             if (index === projectileDirectionIndex) {
@@ -401,8 +522,20 @@ function spawnProjectile() {
                 turnDegree = Direction.degree;
             }
         });
-    const color = 'hsl(' + Math.random() * 360 + ', 50%, 50%)';
-    projectiles.push(new Projectile(startX, startY, endX, endY, 'red', speedmodifier, turnDegree));
+    //const color = 'hsl(' + Math.random() * 360 + ', 50%, 50%)';
+
+    //Chances for ammo packs to appear. 10% when above 0 ammo and 40% when at 0 ammo
+    if (player.currentAmmo === 0) {
+        Math.random() < 0.4 ? ammoPack = true : ammoPack = false;
+    }
+    else if (player.currentAmmo === player.maxAmmo) {
+        ammoPack = false;
+    }
+    else {
+        Math.random() < 0.1 ? ammoPack = true : ammoPack = false;
+    }
+
+    projectiles.push(new Projectile(startX, startY, endX, endY, 'red', speedmodifier, turnDegree, ammoPack));
 }
 
 function shuffleEnemy() {
@@ -418,32 +551,32 @@ function shuffleEnemy() {
 function init() {
     //region Difficulty settings
     if (level === 1) {
-        enemy = new Enemy(10);
+        enemy = new Enemy(14);
         activateSpawnProjectileTimer(1750);
         speedmodifier = 0.5;
     }
     else if (level === 2) {
-        enemy = new Enemy(15);
+        enemy = new Enemy(14);
         activateSpawnProjectileTimer(1500);
         speedmodifier = 1;
     }
     else if (level === 3) {
-        enemy = new Enemy(20);
+        enemy = new Enemy(21);
         activateSpawnProjectileTimer(1250);
         speedmodifier = 1.5;
     }
     else if (level === 4) {
-        enemy = new Enemy(25);
+        enemy = new Enemy(21);
         activateSpawnProjectileTimer(1000);
         speedmodifier = 2;
     }
     else if (level === 5) {
-        enemy = new Enemy(30);
+        enemy = new Enemy(28);
         activateSpawnProjectileTimer(750);
         speedmodifier = 2.5;
     }
     else {
-        enemy = new Enemy(30);
+        enemy = new Enemy(28);
         activateSpawnProjectileTimer(500);
         speedmodifier = 3;
     }
@@ -467,11 +600,9 @@ function init() {
 
     projectiles = [];
     bullets = [];
+    player = new Player(3, 10);
     time = 0;
-    levelEle.innerHTML = level;
     gameOverELe.innerHTML = level;
-    enemyEle.innerText = enemy.health;
-    enemyMaxEle.innerText = enemy.health;
 }
 
 function startGame() {
@@ -500,8 +631,6 @@ function activateShuffleEnemyTimer() {
 
 function reduceEnemyHealth() {
     enemy.health --;
-    enemyEle.innerHTML = enemy.health;
-
     if (enemy.health === 0) {
         startButtonEle.setAttribute('value','Next level');
         level++;
@@ -538,11 +667,19 @@ addEventListener('keydown', function(event) {
     }
 
     else if (event.key === " ") {
-        positions.forEach((position, positionIndex) => {
-            if (position.occupied) {
-                bullets.push(new Bullet(position.x, position.y));
-            }
-        })
+        if (player.currentAmmo > 0) {
+            positions.forEach((position, positionIndex) => {
+                if (position.occupied) {
+                    bullets.push(new Bullet(position.x, position.y));
+                    player.currentAmmo--;
+                    //console.log(player.currentAmmo);
+                }
+            })
+        }
+    }
+
+    else if (event.key === 'Enter' && centerContainerEle.style.display === 'block') {
+        startGame();
     }
 });
 //endregion

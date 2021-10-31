@@ -6,7 +6,7 @@ body {
 canvas {
     border: 5px solid black;
     background-color: rgba(3, 21, 47, 1);
-    top: 5%;
+    top: 2%;
     position: absolute;
     left: 50%;
     margin-right: -50%;
@@ -23,6 +23,7 @@ canvas {
 }
 
 #container-center {
+    display: block;
     background: white;
     color: black;
     border-radius: 1rem;

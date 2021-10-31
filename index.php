@@ -5,9 +5,11 @@
 </head>
 <body>
 
-<img id="playerIMG" src="img/spaceship.png" style="display: none">
-<img id="projectileIMG" src="img/missile.gif" style="display: none">
+    <img id="playerIMG" src="img/spaceship.png" style="display: none">
+    <img id="missileIMG" src="img/missile.gif" style="display: none">
+    <img id="ammoIMG" src="img/ammoPack.png" style="display: none">
 
+<!--
     <div class="container-score">
         <span>Level: </span>
         <span id="level">1</span>
@@ -17,6 +19,8 @@
         <span>/</span>
         <span id="enemyMaxHealth"></span>
     </div>
+    -->
+
     <section id="container-center">
         <p>Level</p>
         <h1 id="gameover">1</h1>
