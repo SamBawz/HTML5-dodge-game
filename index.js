@@ -1,9 +1,10 @@
 ////
 //BASISCS
 ///
+// noinspection DuplicatedCode
 
 //region
-
+//Elements
 const canvas = document.querySelector('canvas');
 const centerContainerEle = document.getElementById("container-center");
 const gameOverELe = document.getElementById("gameover");
@@ -17,12 +18,8 @@ console.log(context);
 //Set canvas size to the whole screen
 canvas.width = innerHeight * 0.95;
 canvas.height = innerHeight * 0.95;
-
 //endregion
 
-//region configuration variables
-let speedmodifier = 1;
-//
 
 
 ////
@@ -33,6 +30,11 @@ let speedmodifier = 1;
 class Player{
     constructor(health, ammo) {
         this.health = health;
+        this.x = canvas.width / 12 * 6;
+        this.y = canvas.height / 12 * 6;
+        //endX and endY will get updated every time the occupied value of the enemyPositions array updates (through a 'set' function in the object)
+        this.endX = this.x;
+        this.endY = this.y;
         this.currentAmmo = ammo;
         this.maxAmmo = 14;
     }
@@ -48,14 +50,21 @@ class Player{
         }
     }
 
-    //Draw the ui
-    draw() {
-        /*
-        let x = canvas.width / 12 * 4;
-        let y = canvas.height - 60;
-        let width = 20;
-         */
+    //Calculate the velocity every time code calls for the property
+    get velocity() {
+        //Calculate the velocity necessary to reach the endpoint
+        return {
+            x: Math.cos(Math.atan2(this.endY - this.y, this.endX - this.x)),
+            y: Math.sin(Math.atan2(this.endY - this.y, this.endX - this.x))
+        };
+    }
 
+
+    draw() {
+        //Draw the player sprite
+        context.drawImage(playerIMG, this.x - 55, this.y - 40, 110, 80);
+
+        //Draw the ui
         let x = canvas.width / 12 * 4;
         let y = canvas.height - (canvas.height / 25);
         let width = canvas.width / 61;
@@ -68,23 +77,48 @@ class Player{
             x = x + width + width / 2;
         }
     }
+
+    //Move enemy sprite
+    update() {
+        this.draw();
+        //Snap to target if the distance is less than 10px. The sprite can't reach the target otherwise because the 'steps' are too big (sprite becomes shaky)
+        let distance = Math.hypot(this.x - this.endX, this.y - this.endY);
+        if (distance < 10) {
+            this.x = this.endX;
+            this.y = this.endY;
+        }
+        else {
+            this.x = this.x + this.velocity.x * 20;
+            this.y = this.y + this.velocity.y * 20;
+        }
+    }
 }
 
 let player = new Player();
 
 class Enemy{
     constructor(health) {
+        this.x = canvas.width / 12 * 6;
+        this.y = canvas.height / 12;
+        this.endX = this.x;
+        this.endY = this.y;
         this.health = health;
         this.maxHealth = health;
     }
 
-    //Draw the ui
+    get velocity() {
+        return {
+            x: Math.cos(Math.atan2(this.endY - this.y, this.endX - this.x)),
+            y: Math.sin(Math.atan2(this.endY - this.y, this.endX - this.x))
+        };
+    }
+
+
     draw() {
-        /*
-        let x = canvas.width / 12 * 4 - 6;
-        let y = 10;
-        let width = 20;
-         */
+        //Draw the enemy sprite
+        context.drawImage(playerIMG, this.x - 55, this.y - 40, 110, 80);
+
+        //Draw the ui
         let x = canvas.width / 12 * 4;
         let y = canvas.height / 100;
         let width = canvas.width / 61;
@@ -103,28 +137,49 @@ class Enemy{
             x = x + width + width / 2;
         }
     }
+
+    update() {
+        this.draw();
+        let distance = Math.hypot(this.x - this.endX, this.y - this.endY);
+        if (distance < 10) {
+            this.x = this.endX;
+            this.y = this.endY;
+        }
+        else {
+            this.x = this.x + this.velocity.x * 10;
+            this.y = this.y + this.velocity.y * 10;
+        }
+    }
 }
 
-let enemy = new Enemy(20);
+let enemy = new Enemy();
 
 class Position{
-    constructor(x, y, teleport = 0, occupied = false, drawn = false) {
+    constructor(x, y, occupied = false, drawn = false) {
         this.x = x;
         this.y = y;
-        this.teleport = teleport;
-        this.occupied = occupied;
+        this._occupied = occupied;
         this.drawn = drawn;
     }
 
-    draw() {
-        context.beginPath();
-        context.arc(this.x, this.y, 20, 0, Math.PI * 2, false);
-        if(this.occupied) {
-            context.drawImage(playerIMG, this.x - 55, this.y - 40, 110, 80);
-            //context.fillStyle = 'green';
-            //context.arc(this.x, this.y, 23, 0, Math.PI * 2, false);
+    //Every time the occupied spot gets updated, also update the destination of de player sprite
+    //Use the _occupied property to prevent a loop
+    set occupied(bool) {
+        if(bool) {
+            player.endX = this.x;
+            player.endY = this.y;
         }
-        else if(this.drawn) {
+        this._occupied = bool;
+    }
+
+    get occupied() {
+        return this._occupied;
+    }
+
+    draw() {
+        if(this.drawn) {
+            context.beginPath();
+            context.arc(this.x, this.y, 20, 0, Math.PI * 2, false);
             context.fillStyle = 'rgba(34, 83, 154, 1)';
             context.fill();
         }
@@ -142,37 +197,37 @@ class Position{
 let positions = [
     //First row
     new Position(canvas.width / 12 * 2, canvas.height / 12 * 2),
-    new Position(canvas.width / 12 * 4, canvas.height / 12 * 2, 16),
-    new Position(canvas.width / 12 * 6, canvas.height / 12 * 2, 17),
-    new Position(canvas.width / 12 * 8, canvas.height / 12 * 2, 18),
+    new Position(canvas.width / 12 * 4, canvas.height / 12 * 2),
+    new Position(canvas.width / 12 * 6, canvas.height / 12 * 2),
+    new Position(canvas.width / 12 * 8, canvas.height / 12 * 2),
     new Position(canvas.width / 12 * 10, canvas.height / 12 * 2),
 
     //Second row
-    new Position(canvas.width / 12 * 2, canvas.height / 12 * 4, 8),
-    new Position(canvas.width / 12 * 4, canvas.height / 12 * 4, 0, false, true),
-    new Position(canvas.width / 12 * 6, canvas.height / 12 * 4, 0, false, true),
-    new Position(canvas.width / 12 * 8, canvas.height / 12 * 4, 0, false, true),
-    new Position(canvas.width / 12 * 10, canvas.height / 12 * 4, 6),
+    new Position(canvas.width / 12 * 2, canvas.height / 12 * 4),
+    new Position(canvas.width / 12 * 4, canvas.height / 12 * 4,false, true),
+    new Position(canvas.width / 12 * 6, canvas.height / 12 * 4,false, true),
+    new Position(canvas.width / 12 * 8, canvas.height / 12 * 4,false, true),
+    new Position(canvas.width / 12 * 10, canvas.height / 12 * 4),
 
     //Third row
-    new Position(canvas.width / 12 * 2, canvas.height / 12 * 6, 13),
-    new Position(canvas.width / 12 * 4, canvas.height / 12 * 6, 0, false, true),
-    new Position(canvas.width / 12 * 6, canvas.height / 12 * 6, 0, true, true),
-    new Position(canvas.width / 12 * 8, canvas.height / 12 * 6, 0, false, true),
-    new Position(canvas.width / 12 * 10, canvas.height / 12 * 6, 11),
+    new Position(canvas.width / 12 * 2, canvas.height / 12 * 6),
+    new Position(canvas.width / 12 * 4, canvas.height / 12 * 6,false, true),
+    new Position(canvas.width / 12 * 6, canvas.height / 12 * 6,true, true),
+    new Position(canvas.width / 12 * 8, canvas.height / 12 * 6,false, true),
+    new Position(canvas.width / 12 * 10, canvas.height / 12 * 6),
 
     //Fourth row
-    new Position(canvas.width / 12 * 2, canvas.height / 12 * 8, 18),
-    new Position(canvas.width / 12 * 4, canvas.height / 12 * 8, 0, false, true),
-    new Position(canvas.width / 12 * 6, canvas.height / 12 * 8, 0, false, true),
-    new Position(canvas.width / 12 * 8, canvas.height / 12 * 8, 0, false, true),
-    new Position(canvas.width / 12 * 10, canvas.height / 12 * 8, 16),
+    new Position(canvas.width / 12 * 2, canvas.height / 12 * 8),
+    new Position(canvas.width / 12 * 4, canvas.height / 12 * 8, false, true),
+    new Position(canvas.width / 12 * 6, canvas.height / 12 * 8, false, true),
+    new Position(canvas.width / 12 * 8, canvas.height / 12 * 8, false, true),
+    new Position(canvas.width / 12 * 10, canvas.height / 12 * 8),
 
     //Fifth row
     new Position(canvas.width / 12 * 2, canvas.height / 12 * 10),
-    new Position(canvas.width / 12 * 4, canvas.height / 12 * 10, 6),
-    new Position(canvas.width / 12 * 6, canvas.height / 12 * 10, 7),
-    new Position(canvas.width / 12 * 8, canvas.height / 12 * 10, 8),
+    new Position(canvas.width / 12 * 4, canvas.height / 12 * 10),
+    new Position(canvas.width / 12 * 6, canvas.height / 12 * 10),
+    new Position(canvas.width / 12 * 8, canvas.height / 12 * 10),
     new Position(canvas.width / 12 * 10, canvas.height / 12 * 10)
     ];
 //endregion
@@ -181,13 +236,19 @@ class EnemyPosition{
     constructor(x, y, occupied = false) {
         this.x = x;
         this.y = y;
-        this.occupied = occupied;
+        this._occupied = occupied;
     }
 
-    draw() {
-        if(this.occupied) {
-            context.drawImage(playerIMG, this.x - 55, this.y - 40, 110, 80);
+    set occupied(bool) {
+        if(bool) {
+            enemy.endX = this.x;
+            enemy.endY = this.y;
         }
+        this._occupied = bool;
+    }
+
+    get occupied() {
+        return this._occupied;
     }
 }
 
@@ -304,8 +365,8 @@ class Bullet {
 
     update() {
         this.draw();
-        this.x = this.x + this.velocity.x * 8;
-        this.y = this.y + this.velocity.y * 8;
+        this.x = this.x + this.velocity.x * 20;
+        this.y = this.y + this.velocity.y * 20;
     }
 }
 
@@ -352,6 +413,7 @@ let particles = [];
 let spawnProjectileTimer;
 let shuffleEnemyTimer;
 let time = 0;
+let speedmodifier;
 let level = 1;
 
 //function to create a random number between two numbers
@@ -370,21 +432,13 @@ function getCurrentPosition() {
 }
 
 function setNewPosition(index) {
-    //Set all positions to not occupied
+    //Check if the player can reach this position
     positions.forEach((position, positionIndex) => {
-        position.occupied = false;
-    });
-
-    //Check index for optional out of screen teleports
-    positions.forEach((position, positionIndex) => {
-        if (positionIndex === index && position.teleport > 0) {
-            index = position.teleport;
-        }
-    });
-
-    //Change occupied position in array
-    positions.forEach((position, positionIndex) => {
-        if(positionIndex === index) {
+        if(index === positionIndex && position.drawn) {
+            //Set all positions to not occupied
+            positions.forEach((position, positionIndex) => {
+                position.occupied = false;
+            });
             position.occupied = true;
         }
     });
@@ -401,9 +455,6 @@ function animate() {
     context.fillStyle = 'white';
     context.fillText("Level " + level, canvas.width / 50, canvas.height / 30);
 
-    player.draw();
-    enemy.draw();
-
     //Draw all lines
     //Horizontal
     drawLine(canvas.width / 12 * 4, canvas.height / 12 * 2, canvas.width / 12 * 4, canvas.height / 12 * 10);
@@ -418,9 +469,9 @@ function animate() {
     positions.forEach((position, positionIndex) => {
         position.draw();
     });
-    enemyPositions.forEach((enemyPosition, enemyPositionIndex) => {
-        enemyPosition.draw();
-    });
+
+    player.update();
+    enemy.update();
 
     //Update projectiles
     projectiles.forEach((projectile, projectileIndex) => {
@@ -434,19 +485,18 @@ function animate() {
         }
 
         //Player - projectile hit detection
-        positions.forEach((position, positionIndex) => {
-            if (position.occupied === true) {
-                distance = Math.hypot(projectile.x - position.x, projectile.y - position.y);
-                if (distance < 15 && !projectile.isAmmoPack) {
-                    endGame();
-                }
-                else if (distance < 15 && projectile.isAmmoPack) {
-                    player.ammo = player.currentAmmo + 6;
-                    //console.log(player.currentAmmo);
-                    projectiles.splice(projectileIndex, 1);
-                }
-            }
-        });
+        distance = Math.hypot(projectile.x - player.x, projectile.y - player.y);
+        if (distance < 30 && !projectile.isAmmoPack) {
+            let deathSND = new Audio("sounds/death.wav");
+            deathSND.play();
+            endGame();
+        }
+        else if (distance < 30 && projectile.isAmmoPack) {
+            let powerupSND = new Audio("sounds/powerup.wav");
+            powerupSND.play();
+            player.ammo = player.currentAmmo + 6;
+            projectiles.splice(projectileIndex, 1);
+        }
 
         projectile.update();
     });
@@ -463,23 +513,19 @@ function animate() {
         }
 
         //Enemy - bullet hit detection
-        enemyPositions.forEach((enemyPosition, enemyPositionIndex) => {
-            if (enemyPosition.occupied === true) {
-                distance = Math.hypot(bullet.x - enemyPosition.x, bullet.y - enemyPosition.y);
-                if (distance < 20) {
-
-                    //Create particles for explosion animation
-                    for (let i = 0; i < 10; i++) {
-                        particles.push(new Particle(bullet.x, bullet.y, Math.random() * 2,
-                            {x: (Math.random() - 0.5) * (Math.random() * 10),
-                                y: (Math.random() - 0.5) * (Math.random() * 10)}))
-                    }
-
-                    bullets.splice(bulletIndex, 1);
-                    reduceEnemyHealth();
-                }
+        distance = Math.hypot(bullet.x - enemy.x, bullet.y - enemy.y);
+        if (distance < 28) {
+            let hitSND = new Audio("sounds/hit.wav");
+            hitSND.play();
+            //Create particles for explosion animation
+            for (let i = 0; i < 10; i++) {
+                particles.push(new Particle(bullet.x, bullet.y, Math.random() * 2,
+                    {x: (Math.random() - 0.5) * (Math.random() * 10),
+                    y: (Math.random() - 0.5) * (Math.random() * 10)}))
             }
-        });
+            bullets.splice(bulletIndex, 1);
+            reduceEnemyHealth();
+        }
 
         bullet.update();
     })
@@ -500,7 +546,7 @@ function drawLine(startX, startY, endX, endY) {
     context.moveTo(startX, startY);
     context.lineTo(endX, endY);
     context.lineWidth = 5;
-    context.strokeStyle = 'rgba(34, 83, 154, 1)';
+    context.strokeStyle = 'rgba(34, 83, 154, 0.3)';
     context.stroke();
 }
 
@@ -593,7 +639,7 @@ function init() {
     });
     enemyPositions.forEach((enemyPosition, enemyPositionIndex) => {
         enemyPosition.occupied = false;
-        if (enemyPositionIndex === 1) {
+        if (enemyPositionIndex === randomIntFromInterval(0, 2)) {
             enemyPosition.occupied = true;
         }
     })
@@ -602,7 +648,7 @@ function init() {
     bullets = [];
     player = new Player(3, 10);
     time = 0;
-    gameOverELe.innerHTML = level;
+    gameOverELe.innerHTML = level.toString();
 }
 
 function startGame() {
@@ -634,6 +680,8 @@ function reduceEnemyHealth() {
     if (enemy.health === 0) {
         startButtonEle.setAttribute('value','Next level');
         level++;
+        let winSND = new Audio("sounds/win.wav");
+        winSND.play();
         endGame();
     }
 }
@@ -668,13 +716,10 @@ addEventListener('keydown', function(event) {
 
     else if (event.key === " ") {
         if (player.currentAmmo > 0) {
-            positions.forEach((position, positionIndex) => {
-                if (position.occupied) {
-                    bullets.push(new Bullet(position.x, position.y));
-                    player.currentAmmo--;
-                    //console.log(player.currentAmmo);
-                }
-            })
+            let laserSND = new Audio("sounds/laser.wav");
+            laserSND.play();
+            bullets.push(new Bullet(player.x, player.y));
+            player.currentAmmo--;
         }
     }
 
