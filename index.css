@@ -1,6 +1,13 @@
+@font-face {
+    font-family: 'Montserrat';
+    src: url("fonts/montserrat/Montserrat-Regular.ttf") format("truetype");
+    src: url("fonts/montserrat/Montserrat-Bold.ttf") format("truetype");
+}
+
 body {
     margin: 0;
     background-color: bisque;
+    font-family: Montserrat, sans-serif !important;
 }
 
 canvas {
@@ -22,7 +29,7 @@ canvas {
     z-index: 10;
 }
 
-#container-center {
+.container-center {
     display: block;
     background: white;
     color: black;
@@ -38,23 +45,44 @@ canvas {
     z-index: 10;
 }
 
-#container-center h1 {
+.container-center h1 {
     line-height: 1;
     font-size: 6rem;
     font-weight: bold;
     margin: 0 auto 0 auto;
 }
 
-#container-center p {
+.container-center p {
     color: slategrey;
     margin: 0 auto 1rem auto;
 }
 
-#container-center input {
+.container-center input {
     padding: 0.5rem 1rem 0.5rem 1rem;
     background-color: dodgerblue;
     color: white;
     border-radius: 1rem;
     font-size: 2rem;
     width: 100%;
+}
+
+#gameover-screen {
+    display: none;
+}
+
+#tutorial-screen {
+    display: block;
+}
+
+#tutorial-screen img {
+    width: 4rem;
+    margin: -1rem 1rem -1rem 1rem;
+}
+
+#tutorial-screen h2 {
+    margin: 0.8rem auto 0.8rem auto;
+    font-size: 2rem;
+    display: flex;
+    justify-content: start;
+    align-items: center;
 }

@@ -20,11 +20,23 @@
         <span id="enemyMaxHealth"></span>
     </div>
     -->
+    <section class="container-center" id="tutorial-screen">
+        <h2>Controls</h2>
+        <hr>
+        <h2>Use <img src="img/wasd.png"> or <img src="img/arrowkeys.png"> to move</h2>
+        <h2 style="margin-bottom: 3rem;">Use <img src="img/space.png"> to shoot</h2>
+        <h2>Objective</h2>
+        <hr>
+        <h2>Pick up <img src="img/ammoPackCropped.png"> to refill your ammo</h2>
+        <h2>Avoid the missiles <img src="img/missile.gif"></h2>
+        <h2 style="margin-bottom: 2rem;">Shoot down the enemy <img src="img/spaceship.png"> to win!</h2>
+        <input type="button" onclick="startGame()" value="Start Game">
+    </section>
 
-    <section id="container-center">
+    <section class="container-center" id="gameover-screen">
         <p>Level</p>
-        <h1 id="gameover">1</h1>
-        <input id="startButton" type="button" onclick="startGame()" value="Start Game">
+        <h1 id="level">1</h1>
+        <input id="startButton" type="button" onclick="startGame()" value="Try again">
     </section>
     <canvas></canvas>
 </body>

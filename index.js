@@ -6,8 +6,9 @@
 //region
 //Elements
 const canvas = document.querySelector('canvas');
-const centerContainerEle = document.getElementById("container-center");
-const gameOverELe = document.getElementById("gameover");
+const tutorialScreenEle = document.getElementById("tutorial-screen");
+const gameOverScreenEle = document.getElementById("gameover-screen");
+const levelEle = document.getElementById("level");
 const startButtonEle = document.getElementById("startButton");
 const playerIMG = document.getElementById("playerIMG");
 const missileIMG = document.getElementById("missileIMG");
@@ -648,21 +649,22 @@ function init() {
     bullets = [];
     player = new Player(3, 10);
     time = 0;
-    gameOverELe.innerHTML = level.toString();
+    levelEle.innerHTML = level.toString();
 }
 
 function startGame() {
     init();
     animate();
     startButtonEle.setAttribute('value','Try again');
-    centerContainerEle.style.display = 'none';
+    tutorialScreenEle.style.display = 'none';
+    gameOverScreenEle.style.display = 'none';
 }
 
 function endGame() {
     cancelAnimationFrame(animationId);
     clearInterval(spawnProjectileTimer);
     clearInterval(shuffleEnemyTimer);
-    centerContainerEle.style.display = 'block';
+    gameOverScreenEle.style.display = 'block';
 }
 
 function activateSpawnProjectileTimer(interval) {
@@ -723,7 +725,7 @@ addEventListener('keydown', function(event) {
         }
     }
 
-    else if (event.key === 'Enter' && centerContainerEle.style.display === 'block') {
+    else if (event.key === 'Enter' && gameOverScreenEle.style.display === 'block' || tutorialScreenEle.style.display === 'block') {
         startGame();
     }
 });
